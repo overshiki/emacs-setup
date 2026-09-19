@@ -1575,10 +1575,34 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   )
 
 
-;; Markdown 预览
-;; M-x eaf-open-markdown
-;; 或设置自动打开
-(add-to-list 'auto-mode-alist '("\\.md\\'" . eaf-markdown-previewer-mode))
+;; Markdown 预览 on demand: M-x my/eaf-preview-this-md
+;; (Deliberately NOT in auto-mode-alist — .md files stay editable in markdown-mode.)
+
+(defun my/eaf-follow-local-pdf (url)
+  "Open URL in EAF pdf-viewer when it is a local PDF file.
+Return t if handled, nil to let `markdown-follow-link-functions' fall through."
+  (when (and url
+             (not (string-match-p "^[a-zA-Z][a-zA-Z0-9+.-]*:" url))) ; not http:// etc.
+    (let* ((path (car (url-path-and-query (url-generic-parse-url url))))
+           (full (expand-file-name path
+                                   (file-name-directory (or buffer-file-name
+                                                            default-directory)))))
+      (cond
+       ((not (file-exists-p full))
+        (user-error "Linked file does not exist: %s" full))
+       ((member (downcase (or (file-name-extension full) ""))
+                eaf-pdf-extension-list)
+        (eaf-open full "pdf-viewer")
+        t)))))
+
+(add-hook 'markdown-follow-link-functions #'my/eaf-follow-local-pdf)
+
+(defun my/eaf-preview-this-md ()
+  "Preview the current markdown buffer in EAF markdown-previewer."
+  (interactive)
+  (unless buffer-file-name
+    (user-error "Buffer is not visiting a file"))
+  (eaf-open buffer-file-name "markdown-previewer"))
 
 
 (setq eaf-pyqterminal-font-size 28)
