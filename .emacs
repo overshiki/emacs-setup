@@ -416,6 +416,13 @@ This command does not push erased text to kill-ring."
   (setenv "PATH" (concat julia-bin ":" (getenv "PATH")))
   (add-to-list 'exec-path julia-bin))
 
+;; Put the current opam switch's bin dir on PATH/exec-path so tools like
+;; ocamllsp (OCaml LSP) are visible regardless of the shell that launched Emacs.
+(let ((opam-bin (string-trim (shell-command-to-string "opam var bin 2>/dev/null"))))
+  (when (and opam-bin (file-directory-p opam-bin))
+    (setenv "PATH" (concat opam-bin ":" (getenv "PATH")))
+    (add-to-list 'exec-path opam-bin)))
+
 (use-package lsp-julia
   :after lsp-mode
   :config
