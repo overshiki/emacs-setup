@@ -42,28 +42,39 @@
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
  '(custom-safe-themes
-   '("73ae9ba31609c7cb11be2012f06ffb5e3c9c34886ea60cc9c2a72e4e2a281ddb"
+   '("cc8e6619a14298073d987046081c541b8b3854a6446497bdc254c3fad065cc30"
+     "f2f42f0b7c53736840fc3ff5751235e3b87cc535b04ddaf3423e2926548bfbb4"
+     "7d9c94cc1edddc6162c89c85bbdeed14e5b93a21ec83a55710d6a501bf295cf7"
+     "333b0cc0f985744d97beebf433542bb93b314b331117aa57e91103dbec9c29fe"
+     "1d18bef9d0e1b7f30a3290c48fdc52465bdca62564e404c1019bb1fcc8cb0c27"
+     "ec717a4698b3fa398eb7f8214adba47d4f51bab42c3925ba0ffe3abc5f82712a"
+     "5cb84685a211fb46e47ca355dc91e52adf0c185dc0603cfe27c63855f200dd1f"
+     "a8c1252f9844caf313a2315ecf1e8ef4d92495c9f2067d875bb1c783b08719ad"
+     "7c0179ef765b9bf1d79612235236d29eebcaca9b4a287ff802959ed20db154b6"
+     "05f1ee9db2c66cd715ab6d36ff949386c47dfff91a7df1f203d015b3ea304dbb"
+     "998bc02f2e52205ad06df88a14d53168aef1ec1bbcc6fe2b0cd15fed8e5c8dae"
+     "8bffaccb8930a5e9e519485c0ed7e13cf4af4c86cda1e62c6d0bc597329776e9"
+     "e0fbe5caa6e602975e59cdd381c9773a670a864dd7bb7bf2345414856148098b"
+     "73ae9ba31609c7cb11be2012f06ffb5e3c9c34886ea60cc9c2a72e4e2a281ddb"
      "01a9797244146bbae39b18ef37e6f2ca5bebded90d9fe3a2f342a9e863aaa4fd"
      default))
  '(package-selected-packages
-   '(auto-highlight-symbol bufler cape clipmon cmake-mode company corfu
-                           counsel cuda-mode diff-hl dired-sidebar
-                           diredfl dirvish doom-themes eat elixir-mode
-                           flycheck futhark-mode git-timemachine
-                           go-mode gptel grip-mode gruber-darker-theme
-                           haskell-mode helm-bufler
-                           highlight-indent-guides highlight-numbers
-                           highlight-parentheses imenu-list
-                           ivy-posframe jedi julia-mode lsp-haskell
-                           lsp-julia magit markdown-preview-mode
-                           math-preview mathjax matlab-mode
-                           merlin-eldoc msgpack multiple-cursors
-                           ninja-mode racket-mode rime rust-mode
-                           scala-mode shrface space-theming
-                           spacemacs-theme swiper-helm term-toggle
-                           texfrag toml-mode transpose-frame treemacs
-                           treesit-auto tuareg valign w3m wgrep-ag
-                           yaml-mode yasnippet)))
+   '(agent-shell auto-highlight-symbol bufler cape clipmon cmake-mode
+                 company corfu counsel cuda-mode diff-hl dired-sidebar
+                 diredfl dirvish doom-modeline doom-themes eat
+                 ef-themes elixir-mode flycheck futhark-mode ghostel
+                 git-timemachine go-mode gptel grip-mode
+                 gruber-darker-theme haskell-mode helm-bufler
+                 highlight-indent-guides highlight-numbers
+                 highlight-parentheses imenu-list ivy-posframe jedi
+                 julia-mode lsp-haskell lsp-julia magit
+                 markdown-preview-mode math-preview mathjax
+                 matlab-mode merlin-eldoc msgpack multiple-cursors
+                 ninja-mode origami racket-mode rime rust-mode
+                 scala-mode shrface space-theming spacemacs-theme
+                 swiper-helm term-toggle texfrag toml-mode
+                 transpose-frame treemacs treesit-auto tuareg valign
+                 w3m wgrep-ag yaml-mode yasnippet)))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
@@ -73,7 +84,10 @@
 
 ;; I prefer no theme in the end
 ;; (load-theme 'doom-dark+ :no-confirm)
-(load-theme 'doom-ayu-dark :no-confirm)
+;; (load-theme 'doom-ayu-dark :no-confirm)
+;; (load-theme 'spacemacs-light :no-confirm)
+;; (load-theme 'ef-light :no-confirm)
+(load-theme 'ef-duo-dark :no-confirm)
 
 (use-package doom-themes
   :ensure t
@@ -486,12 +500,12 @@ This command does not push erased text to kill-ring."
             (lambda ()
               (add-hook 'before-save-hook 'haskell-format-buffer-with-ormolu nil t))))
 
-(use-package auto-complete
-  :ensure t
-  :config
-  (add-hook 'interactive-haskell-mode-hook 'ac-haskell-process-setup)
-  (add-hook 'haskell-interactive-mode-hook 'ac-haskell-process-setup)
-  (add-to-list 'ac-modes 'haskell-interactive-mode))
+;; (use-package auto-complete
+;;   :ensure t
+;;   :config
+;;   ;; (add-hook 'interactive-haskell-mode-hook 'ac-haskell-process-setup)
+;;   (add-hook 'haskell-interactive-mode-hook 'ac-haskell-process-setup)
+;;   (add-to-list 'ac-modes 'haskell-interactive-mode))
 
 (use-package flymake
   :ensure t
@@ -1067,21 +1081,157 @@ and each value is a local path (e.g. {\"projects\": \"/home/le/projects\"})."
     le-hi-7 le-hi-8 le-hi-9 le-hi-10 le-hi-11 le-hi-12)
   "Available faces in the ring, in order.")
 
+;; ── Theme-derived highlight palette ─────────────────────────
+;;
+;; Instead of hardcoding colors per theme name, derive the 12 highlight
+;; colors from whatever theme is active:
+;;   - anchor on the theme's `region' background (its own idea of a
+;;     readable accent on this background),
+;;   - keep the anchor's saturation/lightness ("mimic" the theme),
+;;   - rotate hue around the color wheel for the 12 slots,
+;;   - nudge hues that collide with font-lock foreground hues or the
+;;     region hue itself,
+;;   - fall back to curated light/dark palettes if derivation fails.
+
+(require 'color)
+
+(defconst le/highlight-colors-fallback
+  '((light . ("#ffcccc" "#ccffcc" "#ccccff" "#ffffcc" "#ffccff" "#ccffff"
+              "#ffe5cc" "#e5ccff" "#ccffe5" "#ffccd9" "#cce5ff" "#e5ffcc"))
+    (dark  . ("#e06c75" "#98c379" "#61afef" "#e5c07b" "#c678dd" "#56b6c2"
+              "#d19a66" "#a9a1e1" "#7bc275" "#ff6b9d" "#5cEfff" "#b9f27c")))
+  "Curated fallback palettes, keyed by theme polarity.")
+
+(defconst le/semantic-faces-for-highlight
+  '(font-lock-comment-face font-lock-comment-delimiter-face
+    font-lock-string-face font-lock-doc-face
+    font-lock-keyword-face font-lock-builtin-face
+    font-lock-function-name-face font-lock-variable-name-face
+    font-lock-type-face font-lock-constant-face
+    font-lock-number-face font-lock-function-call-face
+    font-lock-preprocessor-face font-lock-warning-face)
+  "Faces whose foreground hues must not collide with highlight backgrounds.")
+
+(defun le/color-name-to-rgb (name)
+  "Like `color-name-to-rgb', but parse hex strings in pure Lisp.
+Falls back to `color-name-to-rgb' for named colors; works on tty
+frames where `color-values' has no display to consult.  Return nil
+if NAME is not a color."
+  (cond ((not (stringp name)) nil)
+        ((string-match "\\`#\\([0-9a-fA-F]\\{3\\}\\|[0-9a-fA-F]\\{6\\}\\|[0-9a-fA-F]\\{12\\}\\)\\'" name)
+         (let ((hex (match-string 1 name)))
+           (cond ((= (length hex) 3)
+                  (mapcar (lambda (c) (/ (float (string-to-number (string c) 16)) 15))
+                          hex))
+                 ((= (length hex) 6)
+                  (cl-loop for i from 0 to 4 by 2
+                           collect (/ (float (string-to-number (substring hex i (+ i 2)) 16)) 255)))
+                 (t
+                  (cl-loop for i from 0 to 10 by 4
+                           collect (/ (float (string-to-number (substring hex i (+ i 4)) 16)) 65535))))))
+        (t (color-name-to-rgb name))))
+
+(defun le/face-color (face attr)
+  "Return FACE's effective ATTR as a color string, or nil if unspecified."
+  (let ((value (face-attribute face attr nil t)))
+    (and (stringp value)
+         (not (string-prefix-p "unspecified" value))
+         value)))
+
+(defun le/color-hue (rgb)
+  "Return hue of RGB (a list of 0..1 floats), or nil if too desaturated."
+  (let ((hsl (apply #'color-rgb-to-hsl rgb)))
+    (and (> (nth 1 hsl) 0.12) (nth 0 hsl))))
+
+(defun le/hue-distance (h1 h2)
+  "Circular distance between hues H1 and H2, in 0..0.5."
+  (let ((d (abs (- h1 h2))))
+    (min d (- 1 d))))
+
+(defun le/hue-collides-p (h hues min-dist)
+  "Non-nil if H is closer than MIN-DIST to any hue in HUES."
+  (cl-some (lambda (other) (< (le/hue-distance h other) min-dist)) hues))
+
+(defun le/nudge-hue (h avoid &optional min-dist)
+  "Rotate H forward until at least MIN-DIST (default 0.06) from every hue in AVOID."
+  (let ((min-dist (or min-dist 0.06))
+        (tries 0))
+    (while (and (< tries 100) (le/hue-collides-p h avoid min-dist))
+      (setq h (mod (+ h 0.015) 1.0))
+      (cl-incf tries))
+    h))
+
+(defun le/highlight-anchor-color ()
+  "Return an RGB list to base highlight colors on.
+Prefers the theme's `region' background; falls back to mixing the
+default foreground into the default background."
+  (let ((region (le/face-color 'region :background))
+        (fg (le/face-color 'default :foreground))
+        (bg (le/face-color 'default :background)))
+    (cond (region (le/color-name-to-rgb region))
+          ((and fg bg)
+           (cl-mapcar (lambda (f b) (+ (* 0.25 f) (* 0.75 b)))
+                      (le/color-name-to-rgb fg) (le/color-name-to-rgb bg)))
+          (t nil))))
+
+(defun le/compute-highlight-palette ()
+  "Derive 12 highlight background colors from the active theme.
+Anchor on the `region' color, keep its saturation/lightness, rotate
+hue for variety, and avoid semantic font-lock hues so highlighted
+symbols stand out from code.  Return a list of 12 color strings, or
+nil if derivation is impossible."
+  (condition-case nil
+      (let* ((anchor (le/highlight-anchor-color))
+             (bg (le/face-color 'default :background))
+             (bg-l (when bg
+                     (nth 2 (apply #'color-rgb-to-hsl (le/color-name-to-rgb bg))))))
+        (unless anchor (error "No usable anchor color"))
+        (pcase-let ((`(,anchor-h ,anchor-s ,anchor-l)
+                     (apply #'color-rgb-to-hsl anchor)))
+          (setq anchor-s (max anchor-s 0.30))     ; visible color, not gray
+          ;; Keep highlights distinguishable from the theme background.
+          (when bg-l
+            (setq anchor-l (if (< bg-l 0.5)
+                               (max anchor-l (+ bg-l 0.08))
+                             (min anchor-l (- bg-l 0.08)))))
+          ;; Lift 15% toward the default foreground lightness so highlights
+          ;; stand out a bit more than the region does, in-theme.
+          (when-let ((fg-l (when-let ((fg (le/face-color 'default :foreground)))
+                             (nth 2 (apply #'color-rgb-to-hsl (le/color-name-to-rgb fg))))))
+            (setq anchor-l (+ anchor-l (* 0.15 (- fg-l anchor-l)))))
+          (setq anchor-l (max 0.05 (min 0.95 anchor-l)))
+          ;; Hues to avoid: region hue itself + semantic foreground hues.
+          (let ((avoid (cons anchor-h
+                             (cl-remove nil
+                                        (mapcar (lambda (face)
+                                                  (when-let ((color (le/face-color face :foreground)))
+                                                    (le/color-hue (le/color-name-to-rgb color))))
+                                                le/semantic-faces-for-highlight))))
+                (colors nil))
+            (dotimes (i 12)
+              (let ((h (le/nudge-hue (mod (+ anchor-h (/ i 12.0)) 1.0) avoid)))
+                (push h avoid)  ; keep later slots distinct from earlier ones
+                (push (apply #'color-rgb-to-hex
+                             (append (color-hsl-to-rgb h anchor-s anchor-l) '(2)))
+                      colors)))
+            (nreverse colors))))
+    (error nil)))
+
+(defun le/theme-dark-p ()
+  "Non-nil if the active theme's default background is dark."
+  (let* ((bg (le/face-color 'default :background))
+         (rgb (when bg (le/color-name-to-rgb bg))))
+    (and rgb (< (nth 2 (apply #'color-rgb-to-hsl rgb)) 0.5))))
+
 (defun my/set-highlight-colors-for-theme (&rest _)
-  "Set highlight face backgrounds based on the active theme."
-  (let ((light-colors
-         '("#ffcccc" "#ccffcc" "#ccccff" "#ffffcc" "#ffccff" "#ccffff"
-           "#ffe5cc" "#e5ccff" "#ccffe5" "#ffccd9" "#cce5ff" "#e5ffcc"))
-        (dark-colors
-         '("#e06c75" "#98c379" "#61afef" "#e5c07b" "#c678dd" "#56b6c2"
-           "#d19a66" "#a9a1e1" "#7bc275" "#ff6b9d" "#5cEfff" "#b9f27c")))
+  "Set highlight face backgrounds derived from the active theme."
+  (let ((colors (or (le/compute-highlight-palette)
+                    (alist-get (if (le/theme-dark-p) 'dark 'light)
+                               le/highlight-colors-fallback))))
     (dotimes (i 12)
-      (let* ((face (intern (format "le-hi-%d" (1+ i))))
-             (color (if (member 'doom-ayu-dark custom-enabled-themes)
-                        (nth i dark-colors)
-                      (nth i light-colors))))
+      (let ((face (intern (format "le-hi-%d" (1+ i)))))
         ;; Use face-spec-set so colors survive face-spec-recalc on theme changes.
-        (face-spec-set face `((t (:background ,color))))))))
+        (face-spec-set face `((t (:background ,(nth i colors)))))))))
 
 (defun my/set-syntax-highlight-faces-for-theme (&rest _)
   "Set syntax-highlight face weights/colors after theme changes."
@@ -1370,8 +1520,12 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
               ("C-c s" . my-dired-search-to-buffer)))
 
 
-(defvar my-toggle-themes '(doom-ayu-dark spacemacs-light doom-one-light)
+;; (defvar my-toggle-themes '(doom-ayu-dark spacemacs-light doom-one-light)
+;;   "List of themes to rotate through.")
+(defvar my-toggle-themes '(doom-ayu-dark ef-light ef-autumn ef-day ef-duo-dark doom-one-light)
   "List of themes to rotate through.")
+
+
 
 (defun my-toggle-theme ()
   "Cycle to the next theme in `my-toggle-themes'."
@@ -1644,3 +1798,62 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
 ;; (setq ivy-truncate-lines nil)   ; allow wrapping inside the posframe
 
 ;; (add-hook 'vterm-mode-hook #'vterm-mouse-mode)
+
+(use-package origami
+  :ensure t
+  :hook (prog-mode . origami-mode)
+  :bind (:map origami-mode-map
+              ("C-<tab>" . origami-toggle-node)
+              ("C-S-<tab>" . origami-toggle-all-nodes)))
+
+(use-package valign
+  :hook (markdown-mode . valign-mode))
+
+(use-package doom-modeline
+  :ensure t
+  :init (doom-modeline-mode 1))
+
+;; 1. Cache variable so we don't shell out to git on every redraw
+(defvar-local my/dired-branch-cache nil)
+
+;; 2. Custom segment: branch name derived from the dired directory
+(doom-modeline-def-segment dired-vcs
+  "Show the git branch of the current dired directory."
+  (when (derived-mode-p 'dired-mode)
+    (or my/dired-branch-cache
+        (setq-local my/dired-branch-cache
+                    (when-let* ((branch (car (vc-git-branches))))
+                      (propertize (format " %s" branch)
+                                  'face 'doom-modeline-info))))))
+
+;; 3. A dired-specific modeline: same as doom-modeline's default 'main,
+;;    but with our segment added on the right side
+(doom-modeline-def-modeline 'my-dired
+  '(eldoc bar workspace-name window-number modals matches follow
+    buffer-info remote-host buffer-position word-count parrot selection-info)
+  '(compilation objed-state misc-info persp-name battery grip irc mu4e gnus
+    github debug repl lsp minor-modes input-method indent-info
+    buffer-encoding major-mode process dired-vcs check time))
+
+;; 4. Use it for dired buffers
+(add-hook 'dired-mode-hook
+          (lambda () (doom-modeline-set-modeline 'my-dired t)))
+
+(defun my/eaf-open-current-markdown ()
+  "Open the current markdown file with EAF."
+  (interactive)
+  (if (and buffer-file-name
+           (string-equal (file-name-extension buffer-file-name) "md"))
+      (eaf-open buffer-file-name)
+    (message "Current buffer is not visiting a markdown file")))
+
+(with-eval-after-load 'markdown-mode
+  (define-key markdown-mode-map (kbd "C-c m") #'my/eaf-open-current-markdown))
+
+(use-package monad
+  :load-path "~/lang/haskell/haskell-agent/emacs"
+  ;; :custom
+  ;; only needed if you did NOT `cabal install`:
+  ;; (monad-command "/home/le/lang/haskell/haskell-agent/dist-newstyle/build/.../monad-stdio")
+  :bind (("C-c m r" . monad-run)
+         ("C-c m q" . monad-stop)))
