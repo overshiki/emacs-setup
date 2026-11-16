@@ -104,6 +104,15 @@
     (make-directory emacs-d-dir)
     (message "Created ~/.emacs.d")))
 
+;; Copy early-init.el (EAF X11 env vars) to ~/.emacs.d
+(let ((src "early-init.el")
+      (dst (expand-file-name "~/.emacs.d/early-init.el")))
+  (if (file-exists-p src)
+      (progn
+        (copy-file src dst t)
+        (message "early-init.el copied to %s" dst))
+    (message "Warning: early-init.el not found in current directory")))
+
 ;; --- 9. Optional Emacs tarball notice ---
 (let ((emacs-tarball (expand-file-name "emacs-30.2.tar.xz" download-dir)))
   (when (file-exists-p emacs-tarball)

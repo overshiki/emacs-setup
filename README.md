@@ -14,6 +14,7 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 | `install.el` | Emacs Lisp dependencies (used by `setup.el`, no need to run directly) |
 | `setup.el` | Post-installation setup script (Emacs Lisp) |
 | `.emacs` | Emacs configuration file |
+| `early-init.el` | Early init: X11 env vars EAF needs, installed to `~/.emacs.d/` by `setup.el` |
 | `markdown-preview-mode/` | Markdown preview mode files |
 
 ## Usage
@@ -37,6 +38,7 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 
 - Creates `~/.emacs.d` directory if it doesn't exist
 - Copies `.emacs` to `~/.emacs`
+- Copies `early-init.el` to `~/.emacs.d/early-init.el` (EAF X11 env vars)
 - Installs `term-toggle` from `deps/`
 - Downloads and extracts `tramp-2.8.1.3` to `~/lang/elisp/`
 - Clones and builds `emacs-tramp-rpc` Rust server
@@ -60,11 +62,13 @@ pip install markdown grip
 ```
 
 EAF embeds Qt widgets in Emacs through X11, so Emacs must not run on Wayland.
-Add this alias to `~/.profile` or `~/.bashrc`:
 
-```bash
-alias emacs='GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb emacs'
-```
+`early-init.el` (installed to `~/.emacs.d/` by `setup.el`) sets `GDK_BACKEND=x11`
+and `QT_QPA_PLATFORM=xcb` before GTK opens the display, so EAF works no matter
+how Emacs is launched — terminal, desktop keyboard shortcuts, `.desktop` files,
+`emacsclient`. No shell alias needed; if you added
+`alias emacs='GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb emacs'` to your shell
+startup files, you can remove it (keeping it is harmless).
 
 ## Note
 

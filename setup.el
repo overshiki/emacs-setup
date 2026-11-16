@@ -25,6 +25,16 @@
         (message "Copied successfully."))
     (message "Warning: %s source file not found!" src)))
 
+;; Copy early-init.el (EAF X11 env vars) to ~/.emacs.d
+(let ((src "early-init.el")
+      (dst (expand-file-name "~/.emacs.d/early-init.el")))
+  (if (file-exists-p src)
+      (progn
+        (message "Copying %s to %s..." src dst)
+        (copy-file src dst t)
+        (message "Copied successfully."))
+    (message "Warning: %s source file not found!" src)))
+
 ;; Configure git colors for Emacs shell
 (message "Configuring git...")
 (shell-command "git config --global color.ui always")

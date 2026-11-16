@@ -87,7 +87,9 @@
 ;; (load-theme 'doom-ayu-dark :no-confirm)
 ;; (load-theme 'spacemacs-light :no-confirm)
 ;; (load-theme 'ef-light :no-confirm)
-(load-theme 'ef-duo-dark :no-confirm)
+;; (load-theme 'ef-duo-dark :no-confirm)
+;; (load-theme 'doom-one-light :no-confirm)
+(load-theme 'ef-day :no-confirm)
 
 (use-package doom-themes
   :ensure t
@@ -1736,8 +1738,113 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   )
 
 
-;; Markdown 预览 on demand: M-x my/eaf-preview-this-md
-;; (Deliberately NOT in auto-mode-alist — .md files stay editable in markdown-mode.)
+;; Markdown preview, unified: previews the active region, the whole buffer
+;; (C-x h first), or the file being visited.  Non-file content is mirrored
+;; to a unique hidden temp file under `temporary-file-directory'; temp files
+;; are NEVER deleted (the OS reaps them) — no cleanup hooks anywhere.
+;; Edits inside the region are synced to the temp file on idle, and EAF's
+;; file watcher re-renders automatically.
+;; Bound to C-c m in markdown-mode (see binding at the end of this file).
+
+(defvar le/eaf-md-preview-file nil
+  "Temp markdown file mirroring this buffer's preview, or nil.")
+(make-variable-buffer-local 'le/eaf-md-preview-file)
+
+(defvar le/eaf-md-preview-bounds nil
+  "Markers (START . END) bounding the previewed region in this buffer.
+Nil means the whole buffer.  Markers track edits, so the idle sync
+always renders the current span.")
+(make-variable-buffer-local 'le/eaf-md-preview-bounds)
+
+(defvar le/eaf-md-sync-timer nil
+  "Idle timer pending a sync of the preview temp file, buffer-local.")
+(make-variable-buffer-local 'le/eaf-md-sync-timer)
+
+(defun le/eaf-md--write-temp-file (file)
+  "Write the previewed region (or whole buffer) of this buffer to FILE, utf-8."
+  (let* ((bounds (or le/eaf-md-preview-bounds
+                     (cons (point-min-marker) (point-max-marker))))
+         (start (marker-position (car bounds)))
+         (end (marker-position (cdr bounds))))
+    (when (and start end (< start end))
+      (let ((coding-system-for-write 'utf-8))
+        (write-region start end file nil 'silent)))))
+
+(defun le/eaf-md--make-temp-file ()
+  "Create a unique hidden temp markdown file under `temporary-file-directory'."
+  (make-temp-file (expand-file-name ".eaf-preview-" temporary-file-directory)
+                  nil ".md"))
+
+(defun le/eaf-md--sync ()
+  "Mirror the previewed span's current contents into the temp file."
+  (when (and le/eaf-md-preview-file (file-exists-p le/eaf-md-preview-file))
+    (le/eaf-md--write-temp-file le/eaf-md-preview-file)))
+
+(defun le/eaf-md--sync-in (buffer)
+  "Sync BUFFER's preview temp file, if it still exists."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (le/eaf-md--sync))))
+
+(defun le/eaf-md--after-change (&rest _)
+  "Schedule a sync of the preview temp file after edits."
+  (when le/eaf-md-preview-file
+    (when le/eaf-md-sync-timer
+      (cancel-timer le/eaf-md-sync-timer))
+    (setq le/eaf-md-sync-timer
+          (run-with-idle-timer 0.5 nil #'le/eaf-md--sync-in (current-buffer)))))
+
+(defun my/eaf-preview-markdown-buffer ()
+  "Preview markdown in EAF markdown-previewer.
+With an active region, mirror the region to a temp file under
+`temporary-file-directory' and preview that (use C-x h first to
+preview the whole buffer).  Without a region, preview the visited
+file directly, or mirror the whole buffer for non-file buffers.
+Temp files are never deleted (the OS reaps them).  Edits inside the
+region are synced to the temp file on idle; EAF re-renders on change."
+  (interactive)
+  (cond
+   ((use-region-p)
+    (let ((file (or le/eaf-md-preview-file (le/eaf-md--make-temp-file))))
+      (setq le/eaf-md-preview-bounds (cons (copy-marker (region-beginning))
+                                           (copy-marker (region-end) t))
+            le/eaf-md-preview-file file)
+      (le/eaf-md--sync)
+      (eaf-open file "markdown-previewer")
+      (add-hook 'after-change-functions #'le/eaf-md--after-change nil t)
+      (message "EAF preview of region via %s" file)))
+   (buffer-file-name
+    (eaf-open buffer-file-name "markdown-previewer"))
+   (t
+    (let ((file (or le/eaf-md-preview-file (le/eaf-md--make-temp-file))))
+      (setq le/eaf-md-preview-bounds nil
+            le/eaf-md-preview-file file)
+      (le/eaf-md--sync)
+      (eaf-open file "markdown-previewer")
+      (add-hook 'after-change-functions #'le/eaf-md--after-change nil t)
+      (message "EAF preview of %s via %s" (buffer-name) file)))))
+
+;; Old entry point kept as an alias so M-x muscle memory still works.
+(defalias 'my/eaf-preview-this-md #'my/eaf-preview-markdown-buffer)
+
+(defun my/eaf-preview-markdown-in-new-tab (&optional arg)
+  "Open the markdown EAF preview in a fresh tab-bar tab.
+The current tab (and its window layout) is left untouched; the new
+tab shows the preview with its side view, and is named after the
+preview buffer.  With a prefix ARG (C-u C-c m), preview in place
+instead (the original in-current-window behavior)."
+  (interactive "P")
+  (if arg
+      (my/eaf-preview-markdown-buffer)
+    ;; `tab-bar-new-tab' selects the new tab (its window shows the
+    ;; new-tab-choice buffer), so keep evaluating the preview command
+    ;; in the SOURCE buffer -- otherwise it would mirror the wrong
+    ;; buffer's contents.  `eaf-open' still displays in the new tab's
+    ;; selected window.
+    (let ((source (current-buffer)))
+      (tab-bar-new-tab)
+      (with-current-buffer source
+        (my/eaf-preview-markdown-buffer)))))
 
 (defun my/eaf-follow-local-pdf (url)
   "Open URL in EAF pdf-viewer when it is a local PDF file.
@@ -1757,13 +1864,6 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
         t)))))
 
 (add-hook 'markdown-follow-link-functions #'my/eaf-follow-local-pdf)
-
-(defun my/eaf-preview-this-md ()
-  "Preview the current markdown buffer in EAF markdown-previewer."
-  (interactive)
-  (unless buffer-file-name
-    (user-error "Buffer is not visiting a file"))
-  (eaf-open buffer-file-name "markdown-previewer"))
 
 
 (setq eaf-pyqterminal-font-size 28)
@@ -1839,16 +1939,8 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
 (add-hook 'dired-mode-hook
           (lambda () (doom-modeline-set-modeline 'my-dired t)))
 
-(defun my/eaf-open-current-markdown ()
-  "Open the current markdown file with EAF."
-  (interactive)
-  (if (and buffer-file-name
-           (string-equal (file-name-extension buffer-file-name) "md"))
-      (eaf-open buffer-file-name)
-    (message "Current buffer is not visiting a markdown file")))
-
 (with-eval-after-load 'markdown-mode
-  (define-key markdown-mode-map (kbd "C-c m") #'my/eaf-open-current-markdown))
+  (define-key markdown-mode-map (kbd "C-c m") #'my/eaf-preview-markdown-in-new-tab))
 
 (use-package monad
   :load-path "~/lang/haskell/haskell-agent/emacs"
