@@ -86,10 +86,10 @@
 ;; (load-theme 'doom-dark+ :no-confirm)
 ;; (load-theme 'doom-ayu-dark :no-confirm)
 ;; (load-theme 'spacemacs-light :no-confirm)
-;; (load-theme 'ef-light :no-confirm)
+(load-theme 'ef-light :no-confirm)
 ;; (load-theme 'ef-duo-dark :no-confirm)
 ;; (load-theme 'doom-one-light :no-confirm)
-(load-theme 'ef-day :no-confirm)
+;; (load-theme 'ef-day :no-confirm)
 
 (use-package doom-themes
   :ensure t
@@ -237,7 +237,7 @@
   (let ((n (if (null n) 1 n)))
     (re-search-forward "\n[\t\n ]*\n+" nil "NOERROR" n)))
 
-(bind-key "M-n" 'xah-forward-block)
+;; (bind-key "M-n" 'xah-forward-block)
 
 (defun xah-backward-block (&optional n)
   "Move cursor to previous text block.
@@ -577,6 +577,7 @@ The improved text is inserted at the region, replacing the original."
              (message "Writing improved"))
          (message "No response from LLM"))))))
 
+;; MEM KEY
 (bind-key "C-c w" #'my/gptel-improve-writing)
 
 (bind-key "C-x p" 'previous-buffer)
@@ -1062,6 +1063,8 @@ and each value is a local path (e.g. {\"projects\": \"/home/le/projects\"})."
 (bind-key "C-c M-l" #'clear-local-mark-ring)
 (bind-key "C-c M-g" #'clear-global-mark-ring)
 
+(bind-key "C-x C-]" #'tab-bar-switch-to-next-tab)
+(bind-key "C-x C-[" #'tab-bar-switch-to-prev-tab)
 
 ;; ── Color Ring with Resource Reclamation ─────────────────
 
@@ -1565,7 +1568,7 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   (interactive)
   (let* ((root (locate-dominating-file default-directory ".git"))
          (files (when root
-                  (directory-files root t "^\\(\\(README\\|CHANGELOG\\)\\.md\\|\\.gitignore\\|project\\.cabal\\)$"))))
+                  (directory-files root t "^\\(\\(README\\|CHANGELOG\\|ROADMAP\\)\\.md\\|\\.gitignore\\|project\\.cabal\\)$"))))
     (if (not root)
         (message "No .git found")
       (if (null files)
@@ -1647,13 +1650,13 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
              (insert-file-contents proxy-file)
              (buffer-string))))))
 
-(use-package eat
-  :ensure t
-  :commands (eat my/eat-local)
-  :config
-  (define-key eat-semi-char-mode-map (kbd "C-c C-e") #'eat-emacs-mode)
-  (define-key eat-mode-map (kbd "C-c C-e") #'eat-semi-char-mode)
-  (advice-add 'eat :around #'my-tramp-rpc-local-terminal-advice))
+;; (use-package eat
+;;   :ensure t
+;;   :commands (eat my/eat-local)
+;;   :config
+;;   (define-key eat-semi-char-mode-map (kbd "C-c C-e") #'eat-emacs-mode)
+;;   (define-key eat-mode-map (kbd "C-c C-e") #'eat-semi-char-mode)
+;;   (advice-add 'eat :around #'my-tramp-rpc-local-terminal-advice))
 
 ;; ── Chinese input method ─────────────────────────────────
 (use-package rime
@@ -1711,6 +1714,7 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   :ensure t
   :bind ("C-]" . dired-sidebar-toggle-sidebar))
 
+;; MEM KEY
 (use-package imenu-list
   :bind ("C-c i" . imenu-list-smart-toggle)
   :custom (imenu-list-focus-after-entry t))
@@ -1899,12 +1903,22 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
 
 ;; (add-hook 'vterm-mode-hook #'vterm-mouse-mode)
 
-(use-package origami
-  :ensure t
-  :hook (prog-mode . origami-mode)
-  :bind (:map origami-mode-map
-              ("C-<tab>" . origami-toggle-node)
-              ("C-S-<tab>" . origami-toggle-all-nodes)))
+;; (use-package origami
+;;   :ensure t
+;;   :hook (prog-mode . origami-mode)
+;;   :bind (:map origami-mode-map
+;;               ("C-<tab>" . origami-toggle-node)
+;;               ("C-S-<tab>" . origami-toggle-all-nodes)))
+
+;; Enable HideShow automatically in programming buffers.
+(add-hook 'prog-mode-hook #'hs-minor-mode)
+
+;; Bind Ctrl-Tab to toggle folding for the current block.
+(with-eval-after-load 'hideshow
+  (define-key hs-minor-mode-map
+              (kbd "C-<tab>")
+              #'hs-toggle-hiding))
+
 
 (use-package valign
   :hook (markdown-mode . valign-mode))
@@ -1949,3 +1963,11 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
   ;; (monad-command "/home/le/lang/haskell/haskell-agent/dist-newstyle/build/.../monad-stdio")
   :bind (("C-c m r" . monad-run)
          ("C-c m q" . monad-stop)))
+
+(setq magit-define-global-key-bindings nil)
+(global-set-key (kbd "C-x g") 'magit-status)
+;; Skip C-x M-g, or bind it to something else, e.g.:
+;; (global-set-key (kbd "C-c M-g") 'magit-dispatch)
+
+(add-to-list 'load-path "~/lang/ocaml/caml-agent/emacs")
+(require 'camlag)
