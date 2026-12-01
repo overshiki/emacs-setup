@@ -407,6 +407,11 @@ This command does not push erased text to kill-ring."
 ;; 2. Ensure tuareg uses LSP, not merlin
 (use-package tuareg
   :mode ("\\.ml[iylp]?\\'" . tuareg-mode)
+  :bind (:map tuareg-mode-map
+              ;; tuareg.el binds C-x C-e to tuareg-eval-phrase, which
+              ;; shadows the global end-of-buffer. Release it; the command
+              ;; keeps C-c C-e and M-C-x, so nothing is lost.
+              ("C-x C-e" . nil))
   :config
   ;; Prevent merlin from auto-starting
   (setq merlin-command nil)
@@ -996,7 +1001,15 @@ and each value is a local path (e.g. {\"projects\": \"/home/le/projects\"})."
          ("\\.markdown\\'" . markdown-mode))
   :bind (:map markdown-mode-map
               ("C-c C-c <down>" . next-file-by-extension)
-              ("C-c C-c <up>" . prev-file-by-extension))
+              ("C-c C-c <up>" . prev-file-by-extension)
+              ;; markdown-mode ships M-n/M-p for next/previous link
+              ;; (markdown-mode.el), which shadows the global
+              ;; kb-scroll-*-hold-cursor bindings. Release them so the
+              ;; navigation keys work in markdown and gfm buffers too.
+              ("M-n" . nil)
+              ("M-p" . nil)
+              ("C-c M-n" . markdown-next-link)
+              ("C-c M-p" . markdown-previous-link))
   :config
   (setq markdown-command "pandoc -f markdown -t html5 -s --mathjax --highlight-style=tango")
   (setq markdown-fontify-code-blocks-natively t)
@@ -1318,9 +1331,11 @@ nil if derivation is impossible."
     (when (le/find-entry-by-symbol sym)
       (user-error "Already persistently highlighted: %s" sym))
     (let* ((face (le/allocate-face))
-           (stored-regexp (highlight-regexp (concat "\\<" (regexp-quote sym) "\\>") face)))
+           (regexp (le/highlight-anchor-regexp sym))
+           (stored-regexp (let ((case-fold-search nil))
+                            (highlight-regexp regexp face))))
       (unless stored-regexp
-        (setq stored-regexp (concat "\\<" (regexp-quote sym) "\\>")))
+        (setq stored-regexp regexp))
       (push (list :face face :symbol sym :regexp stored-regexp) le/face-ring-allocated)
       (message "Persistently highlighted: %s (%s)" sym face))))
 
@@ -1362,15 +1377,31 @@ nil if derivation is impossible."
   (setq le/face-ring-next-idx 0)
   (message "All persistent highlights cleared, ring reset"))
 
+(defun le/highlight-anchor-regexp (text)
+  "Return a case-sensitive regexp matching TEXT as one whole symbol.
+Symbol boundaries \\_< and \\_> are used instead of word boundaries
+\\< and \\>, so `abc' does not match inside `abc_surfix' or `abc-def',
+because `_' and `-' have symbol syntax rather than word syntax.
+A boundary is added only when the character at that end of TEXT is a
+symbol constituent, so region text such as `(abc)' still matches."
+  (let* ((len (length text))
+         (symbol-char-p (lambda (c) (memq (char-syntax c) '(?w ?_))))
+         (beg (if (and (> len 0) (funcall symbol-char-p (aref text 0)))
+                  "\\_<" ""))
+         (end (if (and (> len 0) (funcall symbol-char-p (aref text (1- len))))
+                  "\\_>" "")))
+    (concat beg (regexp-quote text) end)))
+
 (defun le/toggle-persistent-highlight ()
   "Toggle persistent highlight for symbol at point or active region.
 Highlight if not already highlighted; unhighlight if it is.
-With an active region, highlight all occurrences of the region text."
+With an active region, highlight all occurrences of the region text.
+Matching is case-sensitive and whole-symbol: `abc' does not match
+inside `abc_surfix', and `abc' does not match `ABC'."
   (interactive)
   (let* ((sym (if (use-region-p)
                    (buffer-substring-no-properties (region-beginning) (region-end))
-                 (le/symbol-at-point)))
-         (is-region (use-region-p)))
+                 (le/symbol-at-point))))
     (unless sym
       (user-error "No symbol at point or active region"))
     (let ((entry (le/find-entry-by-symbol sym)))
@@ -1382,11 +1413,15 @@ With an active region, highlight all occurrences of the region text."
             (le/release-face face)
             (message "Removed persistent highlight: %s (reclaimed %s)" sym face))
         ;; Not highlighted → highlight
-        (let* ((regexp (if is-region
-                           (regexp-quote sym)
-                         (concat "\\<" (regexp-quote sym) "\\>")))
+        (let* ((regexp (le/highlight-anchor-regexp sym))
                (face (le/allocate-face))
-               (stored-regexp (highlight-regexp regexp face)))
+               ;; hi-lock-face-buffer derives case folding from
+               ;; `case-fold-search' and `search-upper-case', so a lowercase
+               ;; anchor would otherwise also match its upper-case forms.
+               ;; Binding it nil here is the only lever: `highlight-regexp'
+               ;; takes no case-fold argument.
+               (stored-regexp (let ((case-fold-search nil))
+                                (highlight-regexp regexp face))))
           (unless stored-regexp
             (setq stored-regexp regexp))
           (push (list :face face :symbol sym :regexp stored-regexp) le/face-ring-allocated)
