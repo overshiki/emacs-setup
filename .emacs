@@ -1835,15 +1835,25 @@ always renders the current span.")
 
 (defun my/eaf-preview-markdown-buffer ()
   "Preview markdown in EAF markdown-previewer.
-With an active region, mirror the region to a temp file under
-`temporary-file-directory' and preview that (use C-x h first to
-preview the whole buffer).  Without a region, preview the visited
-file directly, or mirror the whole buffer for non-file buffers.
-Temp files are never deleted (the OS reaps them).  Edits inside the
-region are synced to the temp file on idle; EAF re-renders on change."
+What gets previewed, and whether it tracks the buffer, depends on
+whether the buffer visits a file.
+
+File-visiting buffers follow the source.  With an active region the
+region is mirrored to a temp file under `temporary-file-directory'
+and re-synced on idle, so edits show up; without a region the
+visited file itself is previewed, so EAF's file watcher repaints it
+whenever the file changes on disk.
+
+Non-file (temp) buffers take a one-shot SNAPSHOT instead: the
+active region, or the whole buffer when no region is active, is
+written to a FRESH temp file and the source buffer is never
+consulted again, so later edits do not change what is displayed.
+
+Temp files are never deleted (the OS reaps them)."
   (interactive)
   (cond
-   ((use-region-p)
+   ;; File-visiting buffer with a region: live preview of the region.
+   ((and buffer-file-name (use-region-p))
     (let ((file (or le/eaf-md-preview-file (le/eaf-md--make-temp-file))))
       (setq le/eaf-md-preview-bounds (cons (copy-marker (region-beginning))
                                            (copy-marker (region-end) t))
@@ -1852,15 +1862,25 @@ region are synced to the temp file on idle; EAF re-renders on change."
       (eaf-open file "markdown-previewer")
       (add-hook 'after-change-functions #'le/eaf-md--after-change nil t)
       (message "EAF preview of region via %s" file)))
+   ;; File-visiting buffer: preview the file, let EAF watch it.
    (buffer-file-name
     (eaf-open buffer-file-name "markdown-previewer"))
+   ;; Temp buffer with a region: snapshot the region, no syncing.
+   ((use-region-p)
+    (let ((file (le/eaf-md--make-temp-file)))
+      (setq le/eaf-md-preview-bounds (cons (copy-marker (region-beginning))
+                                           (copy-marker (region-end) t))
+            le/eaf-md-preview-file file)
+      (le/eaf-md--sync)
+      (eaf-open file "markdown-previewer")
+      (message "EAF preview of region via %s" file)))
+   ;; Temp buffer: snapshot the whole buffer, no syncing.
    (t
-    (let ((file (or le/eaf-md-preview-file (le/eaf-md--make-temp-file))))
+    (let ((file (le/eaf-md--make-temp-file)))
       (setq le/eaf-md-preview-bounds nil
             le/eaf-md-preview-file file)
       (le/eaf-md--sync)
       (eaf-open file "markdown-previewer")
-      (add-hook 'after-change-functions #'le/eaf-md--after-change nil t)
       (message "EAF preview of %s via %s" (buffer-name) file)))))
 
 ;; Old entry point kept as an alias so M-x muscle memory still works.
