@@ -995,6 +995,12 @@ and each value is a local path (e.g. {\"projects\": \"/home/le/projects\"})."
      ((not prev) (message "No previous .%s file" ext))
      (t (find-file (expand-file-name prev dir))))))
 
+;; Global bindings for the directory walk, so it also works in .ml buffers,
+;; where C-c C-c is `compile' (tuareg) and the markdown-only
+;; C-c C-c <down>/<up> bindings above are unreachable.
+(bind-key "C-c C-<down>" #'next-file-by-extension)
+(bind-key "C-c C-<up>" #'prev-file-by-extension)
+
 (use-package markdown-mode
   :ensure t
   :mode (("\\.md\\'" . markdown-mode)
