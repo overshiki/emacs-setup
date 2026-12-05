@@ -48,7 +48,7 @@
     (delete-directory target t))
   (copy-directory source target t t t)
   (message "tramp-rpc installed to %s" target)
-  (let ((binary (expand-file-name "server/target/release/tramp-rpc-server" target)))
+  (let ((binary (expand-file-name "target/release/tramp-rpc-server" target)))
     (if (file-exists-p binary)
         (message "Rust binary found at %s" binary)
       (message "WARNING: Rust binary missing. If architecture differs, run 'cargo build --release' in %s/server"
@@ -75,9 +75,10 @@
      (format "unzip -o %s -d %s"
              (shell-quote-argument zip)
              (shell-quote-argument download-dir))))
-  (dolist (ttc (directory-files download-dir t "\\.ttc$"))
-    (message "Installing font %s..." (file-name-nondirectory ttc))
-    (copy-file ttc (expand-file-name (file-name-nondirectory ttc) font-dir) t))
+  (dolist (pattern '("\\.ttc$" "\\.ttf$"))
+    (dolist (font (directory-files download-dir t pattern))
+      (message "Installing font %s..." (file-name-nondirectory font))
+      (copy-file font (expand-file-name (file-name-nondirectory font) font-dir) t)))
   (message "Rebuilding font cache...")
   (shell-command "fc-cache -fv")
   (message "Fonts installed"))
@@ -112,6 +113,18 @@
         (copy-file src dst t)
         (message "early-init.el copied to %s" dst))
     (message "Warning: early-init.el not found in current directory")))
+
+;; Copy .emacs-font (per-machine font height) only when missing
+(let ((src ".emacs-font")
+      (dst (expand-file-name "~/.emacs-font")))
+  (cond
+   ((file-exists-p dst)
+    (message "~/.emacs-font exists, keeping machine-specific settings."))
+   ((file-exists-p src)
+    (copy-file src dst)
+    (message ".emacs-font copied to %s" dst))
+   (t
+    (message "Warning: .emacs-font not found in current directory"))))
 
 ;; --- 9. Optional Emacs tarball notice ---
 (let ((emacs-tarball (expand-file-name "emacs-30.2.tar.xz" download-dir)))

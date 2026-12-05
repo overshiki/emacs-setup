@@ -10,10 +10,12 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 | File | Description |
 |------|-------------|
 | `build-emacs.sh` | Main script to install Emacs (bash), current emacs version is emacs-30.2 |
-| `install-fonts.el` | Script to install required fonts (Emacs Lisp) |
-| `install.el` | Emacs Lisp dependencies (used by `setup.el`, no need to run directly) |
+| `install-fonts.el` | Installs Symbols Nerd Font (modeline icons); caches downloads in `download/`. Iosevka entries kept but commented out |
+| `install.el` | Emacs Lisp dependencies (used by `setup.el`, no need to run directly); also patches `deps/emacs-term-toggle` for Emacs 30.2 (`:prefix t` is Emacs 31-only) |
 | `setup.el` | Post-installation setup script (Emacs Lisp) |
+| `install-treesit-grammars.sh` | Installs tree-sitter grammars pinned to ABI 14 (Emacs 30 compatible); called by `setup.el` for missing languages, can also be run manually |
 | `.emacs` | Emacs configuration file |
+| `.emacs-font` | Per-machine font settings sexp `(height N)`; `setup.el` copies it to `~/` if absent, edit the copy per machine |
 | `early-init.el` | Early init: X11 env vars EAF needs, installed to `~/.emacs.d/` by `setup.el` |
 | `markdown-preview-mode/` | Markdown preview mode files |
 
@@ -36,12 +38,26 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 
 ## What `setup.el` Does
 
+- Installs ELPA packages via `install.el`: `term-toggle` (from `deps/`), plus
+  tramp-rpc's dependencies `msgpack` and `tramp` >= 2.8.1.4 (ELPA tramp shadows
+  the older built-in)
 - Creates `~/.emacs.d` directory if it doesn't exist
 - Copies `.emacs` to `~/.emacs`
+- Copies `.emacs-font` to `~/` (only when absent — per-machine font height)
 - Copies `early-init.el` to `~/.emacs.d/early-init.el` (EAF X11 env vars)
-- Installs `term-toggle` from `deps/`
-- Downloads and extracts `tramp-2.8.1.3` to `~/lang/elisp/`
-- Clones and builds `emacs-tramp-rpc` Rust server
+- Clones and builds the `emacs-tramp-rpc` Rust server (skips clone/build when already present)
+- Clones `emacs-tramp-tunnel` to `~/lang/elisp/`
+- Clones EAF to `~/.emacs.d/site-lisp/` and installs the apps and Python/Qt
+  dependencies via `install-eaf.py` (USTC pip mirror first, PyPI fallback)
+- Installs the OCaml LSP server (`ocamllsp`) via opam and adds the opam bin dir
+  to `~/.exec-paths`. Errors out if opam is missing or the switch has no
+  compiler. On OCaml < 5.5 it pins `'stdune<3.25'` (works around `Pid.of_int`
+  being removed in dune 3.25); OCaml >= 5.5 installs unpinned (ocaml-lsp-server
+  1.28+ handles current stdune)
+- Installs tree-sitter grammars via `install-treesit-grammars.sh` (ABI 14 pins
+  for Emacs 30), only for languages missing from `~/.emacs.d/tree-sitter/`
+- Installs fonts via `install-fonts.el` (Symbols Nerd Font for doom-modeline icons; Iosevka commented out)
+- Refreshes the offline installation cache via `download.el` (elpa snapshot, git repos, fonts)
 
 ## EAF (Emacs Application Framework)
 
@@ -49,17 +65,21 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 the browser, PDF viewer, markdown previewer (`*.md` files open with
 `eaf-markdown-previewer-mode`), and pyqterminal (FiraCode, size 28).
 
-Install EAF with:
+`setup.el` clones EAF to `~/.emacs.d/site-lisp/` and installs the apps and
+dependencies for you:
 
 ```bash
-git clone --depth=1 -b master https://github.com/emacs-eaf/emacs-application-framework.git ~/.emacs.d/site-lisp/emacs-application-framework/
-
-cd ~/.emacs.d/site-lisp/emacs-application-framework
-chmod +x ./install-eaf.py
-./install-eaf.py
-
-pip install markdown grip
+./install-eaf.py --install-core-deps -i browser pdf-viewer markdown-previewer pyqterminal
+pip install --user --break-system-packages markdown grip
 ```
+
+It will ask for your sudo password (Qt system packages). pip goes through the
+USTC mirror first and falls back to the default PyPI index on failure.
+Prerequisite: `sudo apt install python3-pip`.
+
+If the automatic step failed, rerun `emacs --script setup.el`, or finish
+manually with the two commands above from
+`~/.emacs.d/site-lisp/emacs-application-framework`.
 
 EAF embeds Qt widgets in Emacs through X11, so Emacs must not run on Wayland.
 

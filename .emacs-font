@@ -1,0 +1,4 @@
+;; Per-machine font settings, read by .emacs at startup (my/load-font-height).
+;; setup.el copies this file to ~/.emacs-font only when missing, so edit the
+;; copy on each machine; edit this template only to change the default.
+(height 240)

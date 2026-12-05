@@ -13,9 +13,11 @@
 ;; tramp-rpc requires >= 2.8.1.4, so we ensure the ELPA copy takes precedence.
 (require 'tramp)
 
-;; Append extra directories from ~/.exec-paths to `exec-path'.
+;; Append extra directories from ~/.exec-paths to `exec-path' and PATH.
+;; `exec-path' covers Emacs's own program lookup; the PATH env var covers
+;; shell subprocesses (e.g. `shell-command-to-string').
 (defun my/load-exec-paths ()
-  "Append entries from ~/.exec-paths to `exec-path'."
+  "Append entries from ~/.exec-paths to `exec-path' and the PATH env var."
   (let ((file (expand-file-name "~/.exec-paths")))
     (when (file-exists-p file)
       (with-temp-buffer
@@ -24,9 +26,33 @@
         (while (not (eobp))
           (let ((line (string-trim (thing-at-point 'line t))))
             (unless (or (string-empty-p line) (string-prefix-p "#" line))
-              (add-to-list 'exec-path (expand-file-name line))))
+              (let ((dir (expand-file-name line)))
+                (add-to-list 'exec-path dir)
+                (unless (string-match-p (regexp-quote dir) (or (getenv "PATH") ""))
+                  (setenv "PATH" (concat dir ":" (getenv "PATH")))))))
           (forward-line 1))))))
 (my/load-exec-paths)
+
+;; Per-machine font height from ~/.emacs-font (a sexp like "(height 240)"),
+;; so one .emacs fits machines with different displays.  setup.el installs
+;; the initial copy; edit the copy on each machine.
+(defun my/load-font-height ()
+  "Return the font height from ~/.emacs-font, or 240 if missing or malformed."
+  (let ((file (expand-file-name "~/.emacs-font")))
+    (or (when (file-exists-p file)
+          (with-temp-buffer
+            (insert-file-contents file)
+            (condition-case nil
+                (let ((spec (read (current-buffer))))
+                  (when (and (listp spec)
+                             (eq (car spec) 'height)
+                             (numberp (cadr spec)))
+                    (cadr spec)))
+              (error nil))))
+        240)))
+
+(defvar my/font-height (my/load-font-height)
+  "Default face height, read from ~/.emacs-font.")
 
 ;; Suppress harmless RPC lock-file warnings when reverting buffers.
 ;; These occur because TRAMP-RPC cannot find Emacs' local lock-file symlinks.
@@ -72,7 +98,7 @@
                  matlab-mode merlin-eldoc msgpack multiple-cursors
                  ninja-mode origami racket-mode rime rust-mode
                  scala-mode shrface space-theming spacemacs-theme
-                 swiper-helm term-toggle texfrag toml-mode
+                 swiper-helm term-toggle texfrag toml-mode tramp
                  transpose-frame treemacs treesit-auto tuareg valign
                  w3m wgrep-ag yaml-mode yasnippet)))
 (custom-set-faces
@@ -80,7 +106,7 @@
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
- '(default ((t (:family "Ubuntu Mono" :foundry "DAMA" :slant normal :weight normal :height 240 :width normal)))))
+ `(default ((t (:family "Ubuntu Mono" :foundry "DAMA" :slant normal :weight normal :height ,my/font-height :width normal)))))
 
 ;; I prefer no theme in the end
 ;; (load-theme 'doom-dark+ :no-confirm)
@@ -1046,8 +1072,12 @@ and each value is a local path (e.g. {\"projects\": \"/home/le/projects\"})."
 (setq auto-revert-interval 1)            ; Check every second (default is 5)
 (setq revert-without-query '(".*"))      ; Never ask, just reload
 
-(load-file (let ((coding-system-for-read 'utf-8))
-                (shell-command-to-string "agda --emacs-mode locate")))
+;; Skip quietly when agda is not installed, so init continues.
+(when-let ((agda (executable-find "agda")))
+  (load-file (let ((coding-system-for-read 'utf-8))
+               (string-trim
+                (shell-command-to-string
+                 (format "%s --emacs-mode locate" (shell-quote-argument agda)))))))
 
 
 
@@ -1681,6 +1711,7 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
 
 (use-package tramp-proxy
   :ensure nil
+  :if (file-directory-p "~/lang/elisp/emacs-tramp-tunnel")
   :load-path "~/lang/elisp/emacs-tramp-tunnel")
 
 (let ((proxy-file (expand-file-name "~/.server-proxy")))
@@ -1771,6 +1802,7 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
 
 
 (use-package eaf
+  :if (file-exists-p "~/.emacs.d/site-lisp/emacs-application-framework/app/eaf-browser/eaf-browser.el")
   :load-path "~/.emacs.d/site-lisp/emacs-application-framework"
   :custom
   (eaf-browser-continue-where-left-off t)
@@ -2030,5 +2062,7 @@ Return t if handled, nil to let `markdown-follow-link-functions' fall through."
 ;; Skip C-x M-g, or bind it to something else, e.g.:
 ;; (global-set-key (kbd "C-c M-g") 'magit-dispatch)
 
-(add-to-list 'load-path "~/lang/ocaml/caml-agent/emacs")
-(require 'camlag)
+;; Personal OCaml agent tooling; skip quietly when the checkout is absent.
+(when (file-directory-p "~/lang/ocaml/caml-agent/emacs")
+  (add-to-list 'load-path "~/lang/ocaml/caml-agent/emacs")
+  (require 'camlag))
