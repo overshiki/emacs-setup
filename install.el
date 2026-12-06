@@ -21,6 +21,11 @@
   (unless (package-installed-p 'tramp '(2 8 1 4))
     (package-install 'tramp)))
 
+;; Optional dired-sidebar integration: unfold directories in place
+;; (click/TAB) instead of navigating into them.
+(unless (package-installed-p 'dired-subtree)
+  (package-install 'dired-subtree))
+
 ;; term-toggle 3.2.1 uses `(defvar-keymap term-toggle-prefix-map :prefix t ...)'.
 ;; Emacs 31 accepts `:prefix t', but 30.2 requires a symbol there and dies with
 ;; "setting-constant t" -- inside the generated autoloads, which aborts

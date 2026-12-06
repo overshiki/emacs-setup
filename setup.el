@@ -12,6 +12,22 @@
 (defun setup--call (cmd)
   (call-process shell-file-name nil '("/dev/stdout" . "/dev/stderr") nil "-c" cmd))
 
+;; Append DIR to ~/.exec-paths (one directory per line) unless already
+;; listed.  my/load-exec-paths in .emacs appends each line to exec-path and
+;; PATH -- this is how GUI Emacs, launched without a login shell, finds
+;; user-installed binaries.
+(defun setup--exec-paths-add (dir)
+  (let ((exec-paths-file (expand-file-name "~/.exec-paths")))
+    (unless (file-exists-p exec-paths-file)
+      (write-region "# Extra directories appended to Emacs's exec-path and PATH\n# (see my/load-exec-paths in .emacs). One directory per line.\n"
+                    nil exec-paths-file))
+    (let ((content (with-temp-buffer
+                     (insert-file-contents exec-paths-file)
+                     (buffer-string))))
+      (unless (string-match-p (regexp-quote dir) content)
+        (write-region (concat dir "\n") nil exec-paths-file t)
+        (message "Added %s to ~/.exec-paths" dir)))))
+
 ;; Install term-toggle
 (unless (file-directory-p "deps")
   (make-directory "deps")
@@ -182,6 +198,10 @@
             (file-exists-p "/usr/local/include/rime_api.h"))
   (message "WARNING: librime headers not found. Install librime-dev (Ubuntu) or librime-devel (Rocky) for rime IME."))
 
+;; ~/.local/bin is where pip --user, dune install and manual installs land;
+;; GUI Emacs starts with a minimal PATH, so list it in ~/.exec-paths.
+(setup--exec-paths-add (expand-file-name "~/.local/bin"))
+
 ;; OCaml LSP server (ocamllsp) for tuareg + lsp-mode in .emacs.
 ;; Requires opam; without it there is no sane way to install the server, so
 ;; halt here with an actionable message.
@@ -194,18 +214,8 @@
   (when (string-empty-p opam-bin)
     (setq opam-bin (expand-file-name "~/.opam/default/bin")))
 
-  ;; Make GUI Emacs find ocamllsp: my/load-exec-paths in .emacs appends every
-  ;; line of ~/.exec-paths to exec-path and PATH.
-  (let ((exec-paths-file (expand-file-name "~/.exec-paths")))
-    (unless (file-exists-p exec-paths-file)
-      (write-region "# Extra directories appended to Emacs's exec-path and PATH\n# (see my/load-exec-paths in .emacs). One directory per line.\n"
-                    nil exec-paths-file))
-    (let ((content (with-temp-buffer
-                     (insert-file-contents exec-paths-file)
-                     (buffer-string))))
-      (unless (string-match-p (regexp-quote opam-bin) content)
-        (write-region (concat opam-bin "\n") nil exec-paths-file t)
-        (message "Added %s to ~/.exec-paths" opam-bin))))
+  ;; Make GUI Emacs find ocamllsp (my/load-exec-paths reads ~/.exec-paths).
+  (setup--exec-paths-add opam-bin)
 
   ;; Detect the switch's OCaml version.  (`opam var bin' prints a path even
   ;; for nonexistent switches, so a missing ocamlc is the reliable "no usable

@@ -49,11 +49,13 @@ A collection of scripts to install Emacs, configure fonts, and set up post-insta
 - Clones `emacs-tramp-tunnel` to `~/lang/elisp/`
 - Clones EAF to `~/.emacs.d/site-lisp/` and installs the apps and Python/Qt
   dependencies via `install-eaf.py` (USTC pip mirror first, PyPI fallback)
-- Installs the OCaml LSP server (`ocamllsp`) via opam and adds the opam bin dir
-  to `~/.exec-paths`. Errors out if opam is missing or the switch has no
-  compiler. On OCaml < 5.5 it pins `'stdune<3.25'` (works around `Pid.of_int`
-  being removed in dune 3.25); OCaml >= 5.5 installs unpinned (ocaml-lsp-server
-  1.28+ handles current stdune)
+- Maintains `~/.exec-paths` (`~/.local/bin`, opam bin dir) so GUI Emacs finds
+  user-installed binaries (`.emacs`'s `my/load-exec-paths` reads that file)
+- Installs the OCaml LSP server (`ocamllsp`) via opam. Errors out if opam is
+  missing or the switch has no compiler. On OCaml < 5.5 it pins
+  `'stdune<3.25'` (works around `Pid.of_int` being removed in dune 3.25);
+  OCaml >= 5.5 installs unpinned (ocaml-lsp-server 1.28+ handles current
+  stdune)
 - Installs tree-sitter grammars via `install-treesit-grammars.sh` (ABI 14 pins
   for Emacs 30), only for languages missing from `~/.emacs.d/tree-sitter/`
 - Installs fonts via `install-fonts.el` (Symbols Nerd Font for doom-modeline icons; Iosevka commented out)

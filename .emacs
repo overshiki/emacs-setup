@@ -1782,6 +1782,12 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   (let ((default-directory (expand-file-name "~")))
     (eat)))
 
+;; dired-subtree powers dired-sidebar's unfold-in-place (click/TAB on a
+;; directory); dired-sidebar soft-requires it and silently navigates into
+;; directories instead when it is missing.
+(use-package dired-subtree
+  :ensure t)
+
 (use-package dired-sidebar
   :ensure t
   :bind ("C-]" . dired-sidebar-toggle-sidebar))
