@@ -1739,12 +1739,20 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
   (rime-show-candidate 'popup)
   (rime-inline-ascii t)
   (rime-inline-ascii-trigger 'shift-l)
-  (rime-default-schema-id "luna_pinyin_simp")
   :config
   ;; Prevent rime from stalling when system librime is missing
   (unless (file-exists-p (expand-file-name "librime-emacs.so"
                                             (file-name-directory (locate-library "rime"))))
-    (message "WARNING: rime module not built. Run M-x rime-compile-module after installing librime-dev.")))
+    (message "WARNING: rime module not built. Run M-x rime-compile-module after installing librime-dev."))
+  ;; Start each librime session with 明月拼音·简化字.  New sessions begin with
+  ;; the first schema in schema_list (luna_pinyin, traditional) and emacs-rime
+  ;; has no default-schema option, so select it ourselves.
+  ;; rime--load-dynamic-module runs only once per Emacs process (on the first
+  ;; C-\), so manual `rime-select-schema' changes later in the session stick.
+  (advice-add 'rime--load-dynamic-module :after
+              (defun my/rime-select-default-schema ()
+                (when (bound-and-true-p rime--lib-loaded)
+                  (rime-lib-select-schema "luna_pinyin_simp")))))
 
 (defvar my-tramp-rpc-local-terminals t
   "When non-nil, open terminal emulators locally even in TRAMP-RPC buffers.")
