@@ -1816,10 +1816,16 @@ Uses ripgrep if available, falls back to grep. Shows relative paths and highligh
 
 
 (use-package eaf
-  :if (file-exists-p "~/.emacs.d/site-lisp/emacs-application-framework/app/eaf-browser/eaf-browser.el")
+  :if (file-exists-p "~/.emacs.d/site-lisp/emacs-application-framework/app/browser/eaf-browser.el")
   :load-path "~/.emacs.d/site-lisp/emacs-application-framework"
   :custom
   (eaf-browser-continue-where-left-off t)
+  ;; EAF's QtWebEngine loads the system libexpat (old ABI, no Index64
+  ;; symbols), which breaks miniconda's pyexpat (built against conda's
+  ;; expat 2.10) at eaf.py startup.  The system python is ABI-consistent
+  ;; with the system libs and sees the EAF deps in ~/.local (both
+  ;; interpreters are 3.14), so pin EAF to it.
+  (eaf-python-command "/usr/bin/python3")
   :config
   (require 'eaf-browser)      
   (require 'eaf-pdf-viewer)   
