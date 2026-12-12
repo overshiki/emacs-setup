@@ -156,6 +156,18 @@
     (unless (eq 0 (setup--call "pip install --user --break-system-packages markdown grip"))
       (message "WARNING: could not install python packages: markdown grip"))))
 
+;; Python LSP servers for lsp-mode: python-lsp-server (pylsp, primary) and
+;; ruff (lint/format add-on).  Installed with --user so the binaries land in
+;; ~/.local/bin, which my/load-exec-paths picks up for GUI Emacs as well.
+(if (and (executable-find "pylsp") (executable-find "ruff"))
+    (message "Python LSP servers (pylsp, ruff) already installed, skipping.")
+  (if (not (executable-find "pip"))
+      (message "WARNING: pip not found; skipping python-lsp-server and ruff.")
+    (setup--exec-paths-add (expand-file-name "~/.local/bin"))
+    (unless (eq 0 (setup--call "pip install --user --break-system-packages -i https://mirrors.ustc.edu.cn/pypi/simple python-lsp-server ruff"))
+      (unless (eq 0 (setup--call "pip install --user --break-system-packages python-lsp-server ruff"))
+        (message "WARNING: could not install python packages: python-lsp-server ruff")))))
+
 ;; Install fonts (Iosevka + Symbols Nerd Font for doom-modeline icons).
 ;; Downloads are cached in download/ and shared with download.el.
 (message "Installing fonts...")
